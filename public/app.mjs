@@ -4,19 +4,26 @@ import { insertGame, listGames, removeGame, saveGame } from "./storage.mjs";
 
 const byId = (id) => document.getElementById(id);
 const gameList = byId("game-list");
-const pasteDialog = byId("paste-dialog");
+const pasteFallback = byId("paste-fallback");
 const options = byId("game-options");
 const deleteDialog = byId("delete-dialog");
 const sharedDialog = byId("shared-game");
 const player = byId("player");
+const library = byId("library");
+const siteHeader = byId("site-header");
 const screen = byId("game-screen");
+const fullscreenButton = byId("fullscreen-game");
+const nameGameButton = byId("name-game");
+const saveGameForm = byId("save-game-form");
 const toast = byId("toast");
 
 let games = [];
 let selectedGame;
 let sharedGame;
 let sharedLinkRequest = 0;
+let clipboardRequest = 0;
 let playingGame;
+let shelfFocus;
 let shareLink;
 let deletedGame;
 let toastTimeout;
@@ -41,7 +48,7 @@ function showGames() {
     const more = tile.querySelector(".more-button");
     more.setAttribute("aria-label", `Možnosti hry ${game.title}`);
     more.addEventListener("click", () => openOptions(game));
-    gameList.insertBefore(tile, byId("add-tile"));
+    gameList.append(tile);
   }
 }
 
@@ -70,39 +77,52 @@ function loadPlayer() {
 }
 
 function play(game, unsaved = false) {
+  clipboardRequest++;
+  if (player.hidden) shelfFocus = document.activeElement;
   playingGame = game;
   byId("playing-title").textContent = game.title;
-  byId("player-notice").textContent = unsaved ? "Hra ještě není uložená." : "";
-  byId("save-game").hidden = !unsaved;
-  player.showModal();
+  byId("player-notice").textContent = "";
+  nameGameButton.hidden = !unsaved;
+  saveGameForm.hidden = true;
+  saveGameForm.reset();
+  byId("paste-notice").textContent = "";
+  pasteFallback.hidden = true;
+  library.hidden = true;
+  siteHeader.hidden = true;
+  player.hidden = false;
   loadPlayer();
+  byId("back-to-shelf").focus();
 }
 
-function previewGame(game, invalidMessage) {
+const pasteError = "Tady žádná hra není. Zkopíruj celou hru a zkus to znovu.";
+
+function previewGame(game) {
   if (!game) {
-    if (pasteDialog.open) byId("paste-notice").textContent = invalidMessage;
-    else announce(invalidMessage);
+    byId("paste-notice").textContent = pasteError;
     return;
   }
-  if (pasteDialog.open) pasteDialog.close();
   play(game, true);
 }
 
-const pasteError = "Tady žádná hra není. Zkopíruj ji z WhatsAppu a zkus to znovu.";
-
 async function pasteGame() {
+  const request = ++clipboardRequest;
   let text;
   try {
-    text = await navigator.clipboard?.readText();
+    const permission = await navigator.permissions?.query({ name: "clipboard-read" });
+    // Reading without a grant can open a browser-level Paste prompt.
+    if (request === clipboardRequest && permission?.state === "granted" && !document.querySelector("dialog[open]")) {
+      text = await navigator.clipboard?.readText();
+    }
   } catch {
-    // When clipboard access is declined, a native paste still works.
+    // Browsers without clipboard-read permission support can still deliver a native paste event.
   }
-  if (player.open || sharedDialog.open) return;
+  if (request !== clipboardRequest || !player.hidden || document.querySelector("dialog[open]")) return;
   if (typeof text === "string") {
-    previewGame(readGame(text), pasteError);
+    previewGame(readGame(text));
   } else {
     byId("paste-notice").textContent = "";
-    pasteDialog.showModal();
+    pasteFallback.hidden = false;
+    byId("paste-target").focus();
   }
 }
 
@@ -147,16 +167,14 @@ async function askAboutSharedGame() {
   }
   sharedGame = game;
   byId("shared-title").textContent = game.title;
-  byId("shared-notice").textContent = "";
   sharedDialog.showModal();
 }
 
 byId("paste-game").addEventListener("click", pasteGame);
-byId("add-game").addEventListener("click", pasteGame);
 document.addEventListener("paste", (event) => {
-  if (!pasteDialog.open && document.querySelector("dialog[open]")) return;
+  if (!player.hidden || document.querySelector("dialog[open]")) return;
   event.preventDefault();
-  previewGame(readGame(event.clipboardData?.getData("text/plain") ?? ""), pasteError);
+  previewGame(readGame(event.clipboardData?.getData("text/plain") ?? ""));
 });
 byId("paste-target").addEventListener("beforeinput", (event) => event.preventDefault());
 
@@ -197,7 +215,7 @@ byId("copy-link").addEventListener("click", async () => {
 byId("copy-source").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(selectedGame.html);
-    byId("options-notice").textContent = "Kód je zkopírovaný. Můžeš ho vložit do Meta AI.";
+    byId("options-notice").textContent = "Kód je zkopírovaný.";
   } catch {
     byId("options-notice").textContent = "Kód se nepodařilo zkopírovat. Zkus to znovu.";
   }
@@ -254,48 +272,101 @@ byId("play-shared").addEventListener("click", () => {
   sharedDialog.close();
   play(sharedGame, true);
 });
-byId("save-shared").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
-  const game = sharedGame;
-  button.disabled = true;
-  try {
-    await addToShelf(game);
-    if (sharedGame === game) sharedDialog.close();
-    announce("Hra je mezi tvými hrami.");
-  } catch {
-    if (sharedGame === game) {
-      byId("shared-notice").textContent = "Hru se sem nepodařilo přidat. Pořád si ji můžeš zahrát.";
-    }
-  } finally {
-    button.disabled = false;
-  }
+
+nameGameButton.addEventListener("click", () => {
+  nameGameButton.hidden = true;
+  saveGameForm.hidden = false;
+  byId("new-game-name").focus();
+});
+byId("cancel-save").addEventListener("click", () => {
+  saveGameForm.hidden = true;
+  saveGameForm.reset();
+  byId("player-notice").textContent = "";
+  nameGameButton.hidden = false;
+  nameGameButton.focus();
 });
 
-byId("save-game").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
+saveGameForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const field = byId("new-game-name");
+  const title = field.value.trim().replace(/\s+/g, " ");
+  if (!title) {
+    byId("player-notice").textContent = "Napiš jméno hry.";
+    field.focus();
+    return;
+  }
+  const submitButton = byId("save-game");
+  const cancelButton = byId("cancel-save");
   const game = playingGame;
-  button.disabled = true;
+  submitButton.disabled = true;
+  cancelButton.disabled = true;
   try {
-    const saved = await addToShelf(game);
-    if (playingGame === game && player.open) {
+    const saved = await addToShelf({ ...game, title });
+    if (playingGame === game && !player.hidden) {
       playingGame = saved;
       byId("playing-title").textContent = saved.title;
-      button.hidden = true;
+      screen.firstElementChild.title = saved.title;
+      saveGameForm.hidden = true;
       byId("restart-game").focus();
       byId("player-notice").textContent = "Hra je mezi tvými hrami.";
     }
   } catch {
-    if (playingGame === game && player.open) {
+    if (playingGame === game && !player.hidden) {
       byId("player-notice").textContent = "Hru se nepodařilo uložit. Zkus to znovu.";
     }
   } finally {
-    button.disabled = false;
+    submitButton.disabled = false;
+    cancelButton.disabled = false;
+  }
+});
+
+function updateFullscreenButton() {
+  const fullscreen = document.fullscreenElement === player;
+  const expanded = player.classList.contains("expanded");
+  const label = fullscreen ? "Ukončit celou obrazovku" : expanded ? "Zmenšit hru" : "Celá obrazovka";
+  fullscreenButton.textContent = fullscreen || expanded ? "↙" : "⛶";
+  fullscreenButton.setAttribute("aria-label", label);
+  fullscreenButton.title = label;
+}
+
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+fullscreenButton.addEventListener("click", async () => {
+  if (document.fullscreenElement === player) {
+    await document.exitFullscreen();
+    return;
+  }
+  if (player.classList.contains("expanded")) {
+    player.classList.remove("expanded");
+    updateFullscreenButton();
+    return;
+  }
+  if (document.fullscreenEnabled && player.requestFullscreen) {
+    try {
+      await player.requestFullscreen();
+      if (player.hidden && document.fullscreenElement === player) await document.exitFullscreen();
+      return;
+    } catch {
+      // Some mobile browsers allow only media elements to enter fullscreen.
+    }
+  }
+  if (!player.hidden) {
+    player.classList.add("expanded");
+    updateFullscreenButton();
   }
 });
 
 byId("restart-game").addEventListener("click", loadPlayer);
-player.addEventListener("close", () => {
-  if (!player.open) screen.replaceChildren();
+byId("back-to-shelf").addEventListener("click", () => {
+  if (document.fullscreenElement === player) document.exitFullscreen();
+  player.classList.remove("expanded");
+  updateFullscreenButton();
+  player.hidden = true;
+  playingGame = null;
+  screen.replaceChildren();
+  library.hidden = false;
+  siteHeader.hidden = false;
+  if (library.contains(shelfFocus) && !pasteFallback.contains(shelfFocus)) shelfFocus.focus();
+  else byId("paste-game").focus();
 });
 
 byId("play-demo").addEventListener("click", async (event) => {
@@ -305,7 +376,7 @@ byId("play-demo").addEventListener("click", async (event) => {
     const response = await fetch("./star-pop.html");
     if (!response.ok) throw new Error("Hvězdolov se nepodařilo načíst");
     const html = await response.text();
-    if (!player.open && !sharedDialog.open) play({ title: "Hvězdolov", html });
+    if (player.hidden && !sharedDialog.open) play({ title: "Hvězdolov", html });
   } catch {
     announce("Hvězdolov teď nejde otevřít. Zkus to znovu.");
   } finally {

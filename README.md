@@ -1,23 +1,31 @@
 # Kapsa her
 
-A small Czech-language shelf for standalone HTML games copied from chat. Choose **Spustit hru** to open a playable preview from copied HTML, including Markdown code fences. Choose **Uložit hru** to keep a copy on the shelf.
+[Open Kapsa her](https://lechaosx.github.io/game-pocket/)
 
-From a saved game's options, choose **Kopírovat odkaz** to share a small game in a compressed URL fragment. Opening the link asks whether to play or save the game. Links are capped at 4,000 characters for messaging apps. **Kopírovat zdrojový kód** returns the game's HTML to the clipboard so it can be pasted back into Meta AI for changes.
+A Czech-language playground for standalone HTML games. Open a game from the clipboard, play it right away, and give it a name if you want to keep it.
 
-## Run locally
+## Play and keep a game
 
-Use `nix develop` or `direnv allow` for Node.js and Python. Serve the site over localhost to enable the Clipboard API.
+1. Copy the complete HTML game, with or without Markdown code fences.
+2. Tap **Spustit hru**. If the browser needs you to paste, use the field on the page. The game starts as soon as you paste.
+3. Use the **Celá obrazovka** control to expand the player. Choose **Pojmenovat a uložit** to name the game and add it to **Tvoje hry**.
+
+From a saved game's options, **Kopírovat odkaz** creates a shareable link. Small games travel in the link itself, up to 4,000 characters for the complete URL. **Kopírovat zdrojový kód** copies the HTML without displaying it, ready to paste into the tool of your choice.
+
+The shelf lives in IndexedDB for this site and browser profile. Clearing the site's data clears the shelf. Games run in sandboxed frames with inline scripts, styles, and embedded assets. Host everything a game needs inside its HTML file, since the player blocks external subresources.
+
+## Develop
+
+Enter the pinned Nix shell with `nix develop`, or use `direnv allow` with direnv installed.
 
 ```sh
 python3 -m http.server 8000 --directory public
 ```
 
-Open [the local site](http://localhost:8000). Run the data and link tests with `node --test test/*.test.mjs`.
+Open [localhost:8000](http://localhost:8000) to try the app. The local server gives the browser a secure context for the Clipboard API.
+
+Run the data and link tests with `node --test test/*.test.mjs`.
 
 ## Deploy
 
-Choose **GitHub Actions** as the source in **Settings → Pages**. On pushes to `main` or `master`, the workflow publishes `public/` to GitHub Pages. If the repository restricts which branches can deploy to the `github-pages` environment, allow both branches there.
-
-Games live in IndexedDB for the site, in the current browser profile. Clearing site data removes the shelf.
-
-Each game runs in an opaque-origin, script-enabled iframe. The player supports inline scripts and styles and embedded media. External scripts and other external subresources are blocked by the player policy, so ask the game creator for a self-contained HTML file. Game scripts cannot access the shelf or use browser storage from inside the sandbox.
+GitHub Actions publishes `public/` to GitHub Pages on pushes to `main` or `master`. Set **Settings → Pages → Source** to **GitHub Actions**. If the `github-pages` environment restricts deployment branches, allow both branches.

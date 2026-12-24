@@ -5,51 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffaf5">
   <title>Kapsa her</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="module" src="./app.mjs?v=2"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header id="site-header">
     <div class="page header-inner">
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✦</span>Kapsa her</a>
     </div>
   </header>
 
-  <main class="page">
-    <section class="welcome" aria-labelledby="welcome-title">
-      <div>
-        <h1 id="welcome-title">Máš novou hru?</h1>
-        <p>Zkopíruj hru z WhatsAppu a vlož ji sem.</p>
-      </div>
+  <main class="page" id="library">
+    <section class="welcome" aria-label="Spuštění hry">
       <button class="button button-paste" id="paste-game" type="button"><span class="icon-paste" aria-hidden="true"></span> Spustit hru</button>
+      <p>Zkopíruj hru.</p>
+      <div class="paste-fallback" id="paste-fallback" hidden>
+        <p class="paste-hint-touch">Podrž prst v políčku a vyber <strong>Vložit</strong>.</p>
+        <p class="paste-hint-keys">Stiskni <kbd>Ctrl</kbd> + <kbd>V</kbd> nebo <kbd>⌘</kbd> + <kbd>V</kbd>.</p>
+        <label class="paste-target">
+          Sem vlož hru
+          <textarea id="paste-target" aria-label="Sem vlož hru" inputmode="none" spellcheck="false"></textarea>
+        </label>
+      </div>
+      <p class="notice paste-notice" id="paste-notice" role="status"></p>
     </section>
 
     <section class="shelf" aria-labelledby="shelf-title">
-      <h2 id="shelf-title">Tvoje hry</h2>
-      <p class="shelf-note">Zahraj si Hvězdolov nebo přidej vlastní hru.</p>
+      <h1 id="shelf-title">Tvoje hry</h1>
       <div class="undo-banner" id="undo-banner" hidden>
         <p id="undo-message" role="status"></p>
         <button class="button button-outline" id="undo-delete" type="button">Vrátit smazání</button>
       </div>
       <ul class="game-list" id="game-list">
-        <li class="game-tile">
-          <button class="game-card" id="play-demo" type="button">
-            <span class="card-art demo-art" aria-hidden="true">
+        <li class="game-tile featured-tile">
+          <button class="game-card featured-card" id="play-demo" type="button">
+            <span class="card-art" aria-hidden="true">
               <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
               <span class="tile-star">✦</span><span class="mini-star mini-star-one">✦</span><span class="mini-star mini-star-two">✦</span>
             </span>
             <span class="card-label"><span>Hvězdolov</span><span class="play-chip">Hrát <span aria-hidden="true">▸</span></span></span>
           </button>
         </li>
-        <li id="add-tile">
-          <button class="add-card" id="add-game" type="button">
-            <span class="plus-mark" aria-hidden="true">+</span> Přidat hru
-          </button>
-        </li>
       </ul>
     </section>
-
-    <footer class="footer"><span aria-hidden="true">♡</span> Tvoje hry zůstávají v tomhle prohlížeči.</footer>
   </main>
 
   <template id="game-tile">
@@ -61,20 +59,6 @@
       <button class="more-button" type="button"><span aria-hidden="true">•••</span></button>
     </li>
   </template>
-
-  <dialog class="sheet" id="paste-dialog" aria-labelledby="paste-title">
-    <h2 id="paste-title">Vlož hru</h2>
-    <p class="paste-hint-touch">Podrž prst v políčku a vyber <strong>Vložit</strong>.</p>
-    <p class="paste-hint-keys">Stiskni <kbd>Ctrl</kbd> + <kbd>V</kbd> nebo <kbd>⌘</kbd> + <kbd>V</kbd>.</p>
-    <label class="paste-target">
-      <span aria-hidden="true">Sem vlož hru</span>
-      <textarea id="paste-target" aria-label="Sem vlož hru" inputmode="none" spellcheck="false" autofocus></textarea>
-    </label>
-    <p class="notice" id="paste-notice" role="status"></p>
-    <form method="dialog" class="dialog-actions">
-      <button class="button button-outline">Zavřít</button>
-    </form>
-  </dialog>
 
   <dialog class="sheet" id="game-options" aria-labelledby="options-title">
     <h2 id="options-title"></h2>
@@ -112,27 +96,37 @@
 
   <dialog class="sheet" id="shared-game" aria-labelledby="shared-title">
     <h2 id="shared-title"></h2>
-    <p>Někdo ti poslal hru. Zahraješ si ji, nebo si ji schováš na později?</p>
-    <p class="notice" id="shared-notice" role="status"></p>
+    <p>Někdo ti poslal hru. Chceš si ji zahrát?</p>
     <div class="dialog-actions">
       <form method="dialog"><button class="button button-outline" autofocus>Zavřít</button></form>
-      <button class="button button-outline" id="save-shared" type="button">Přidat k mým hrám</button>
       <button class="button button-solid" id="play-shared" type="button">Hrát</button>
     </div>
   </dialog>
 
-  <dialog class="player" id="player" aria-labelledby="playing-title">
-    <header class="player-bar">
-      <form method="dialog"><button class="button button-outline" aria-label="Zpátky ke hrám" autofocus><span aria-hidden="true">←</span> Zpátky</button></form>
-      <h2 id="playing-title"></h2>
-      <div class="player-actions">
-        <button class="button button-outline" id="restart-game" type="button"><span aria-hidden="true">↻</span> Hrát znovu</button>
-        <button class="button button-solid" id="save-game" type="button" hidden>Uložit hru</button>
+  <main class="player" id="player" aria-labelledby="playing-title" hidden>
+    <header class="player-controls">
+      <div class="player-bar">
+        <button class="button button-outline" id="back-to-shelf" type="button" aria-label="Zpátky ke hrám"><span aria-hidden="true">←</span> Zpátky</button>
+        <h1 id="playing-title"></h1>
+        <div class="player-actions">
+          <button class="button button-outline" id="restart-game" type="button"><span aria-hidden="true">↻</span> Hrát znovu</button>
+          <button class="button button-outline fullscreen-button" id="fullscreen-game" type="button" aria-label="Celá obrazovka" title="Celá obrazovka">⛶</button>
+        </div>
       </div>
+      <button class="button button-solid name-game" id="name-game" type="button" hidden>Pojmenovat a uložit</button>
+      <form class="save-game-form" id="save-game-form" hidden>
+        <label class="save-name" for="new-game-name">Jméno hry
+          <input id="new-game-name" type="text" maxlength="60" required>
+        </label>
+        <div class="save-actions">
+          <button class="button button-outline" id="cancel-save" type="button">Zrušit</button>
+          <button class="button button-solid" id="save-game" type="submit">Uložit hru</button>
+        </div>
+      </form>
+      <p class="notice player-notice" id="player-notice" role="status"></p>
     </header>
-    <p class="notice player-notice" id="player-notice" role="status"></p>
     <div id="game-screen"></div>
-  </dialog>
+  </main>
 
   <div class="toast" id="toast" role="status"></div>
 </body>
