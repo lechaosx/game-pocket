@@ -1,6 +1,6 @@
 import { readGame } from "./game-data.mjs";
 import { makeGameLink, readGameLink } from "./game-link.mjs";
-import { insertGame, listGames, removeGame, saveGame } from "./storage.mjs";
+import { insertGame, listGames, removeGame, renameGame, saveGame, seedGame } from "./storage.mjs?v=2";
 
 const byId = (id) => document.getElementById(id);
 const gameList = byId("game-list");
@@ -15,7 +15,10 @@ const screen = byId("game-screen");
 const fullscreenButton = byId("fullscreen-game");
 const nameGameButton = byId("name-game");
 const saveGameForm = byId("save-game-form");
+const gameNameInput = byId("new-game-name");
+const playerNotice = byId("player-notice");
 const toast = byId("toast");
+const defaultGameId = "default-star-pop";
 
 let games = [];
 let selectedGame;
@@ -69,28 +72,58 @@ function loadPlayer() {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.referrerPolicy = "no-referrer";
-  frame.title = playingGame.title;
+  frame.title = playingGame.title || "Hra";
   // The policy has to be parsed before any game elements can load resources.
   frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">` +
     playingGame.html.replace(/^<!doctype\s+html\s*>/i, "");
   screen.replaceChildren(frame);
 }
 
-function play(game, unsaved = false) {
+function showGameName() {
+  const title = playingGame.title;
+  byId("game-title-label").textContent = title || "Pojmenuj hru";
+  nameGameButton.setAttribute("aria-label", playingGame.id ? `Přejmenovat hru ${title}` : "Pojmenuj hru");
+  nameGameButton.classList.toggle("unnamed", !title);
+  byId("playing-title").hidden = false;
+  saveGameForm.hidden = true;
+  gameNameInput.removeAttribute("aria-invalid");
+}
+
+async function updatePlayerAddress(game) {
+  const page = new URL(location.href);
+  page.hash = "";
+  history.replaceState({ ...history.state, shareHash: "" }, "", page);
+  if (!game.id) return;
+
+  let link;
+  try {
+    link = await makeGameLink(game, page);
+  } catch {
+    return;
+  }
+  if (link && playingGame === game && location.href === page.href && history.state?.gamePocket === "player") {
+    history.replaceState({ ...history.state, shareHash: new URL(link).hash }, "", link);
+  }
+}
+
+function play(game) {
   clipboardRequest++;
   if (player.hidden) shelfFocus = document.activeElement;
+  if (history.state?.gamePocket !== "player") {
+    if (history.state?.gamePocket) history.replaceState({ gamePocket: "player" }, "");
+    else history.pushState({ gamePocket: "player" }, "");
+  }
+  player.classList.remove("expanded");
   playingGame = game;
-  byId("playing-title").textContent = game.title;
-  byId("player-notice").textContent = "";
-  nameGameButton.hidden = !unsaved;
-  saveGameForm.hidden = true;
-  saveGameForm.reset();
+  playerNotice.textContent = "";
+  showGameName();
   byId("paste-notice").textContent = "";
   pasteFallback.hidden = true;
   library.hidden = true;
   siteHeader.hidden = true;
   player.hidden = false;
   loadPlayer();
+  updatePlayerAddress(game);
   byId("back-to-shelf").focus();
 }
 
@@ -101,20 +134,16 @@ function previewGame(game) {
     byId("paste-notice").textContent = pasteError;
     return;
   }
-  play(game, true);
+  play({ html: game.html });
 }
 
 async function pasteGame() {
   const request = ++clipboardRequest;
   let text;
   try {
-    const permission = await navigator.permissions?.query({ name: "clipboard-read" });
-    // Reading without a grant can open a browser-level Paste prompt.
-    if (request === clipboardRequest && permission?.state === "granted" && !document.querySelector("dialog[open]")) {
-      text = await navigator.clipboard?.readText();
-    }
+    text = await navigator.clipboard?.readText();
   } catch {
-    // Browsers without clipboard-read permission support can still deliver a native paste event.
+    // A native paste gesture still works when the browser refuses the read.
   }
   if (request !== clipboardRequest || !player.hidden || document.querySelector("dialog[open]")) return;
   if (typeof text === "string") {
@@ -130,7 +159,7 @@ async function openOptions(game) {
   selectedGame = game;
   shareLink = null;
   byId("options-title").textContent = game.title;
-  byId("game-name").value = game.title;
+  byId("ask-delete").disabled = game.id === defaultGameId;
   const notice = byId("options-notice");
   notice.textContent = "";
   byId("manual-link").hidden = true;
@@ -153,6 +182,7 @@ async function openOptions(game) {
 
 async function askAboutSharedGame() {
   if (!location.hash.startsWith("#hra=")) return;
+  if (!player.hidden && history.state?.shareHash === location.hash) return;
   const link = location.href;
   const request = ++sharedLinkRequest;
   history.replaceState(null, "", location.pathname + location.search);
@@ -178,26 +208,6 @@ document.addEventListener("paste", (event) => {
 });
 byId("paste-target").addEventListener("beforeinput", (event) => event.preventDefault());
 
-byId("rename-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const title = byId("game-name").value.trim();
-  if (!title) {
-    byId("options-notice").textContent = "Napiš jméno hry.";
-    byId("game-name").focus();
-    return;
-  }
-  const renamed = { ...selectedGame, title };
-  try {
-    await saveGame(renamed);
-    games = games.map((game) => game.id === renamed.id ? renamed : game);
-    options.close();
-    showGames();
-    announce("Jméno hry je uložené.");
-  } catch {
-    byId("options-notice").textContent = "Jméno se nepodařilo uložit. Zkus to znovu.";
-  }
-});
-
 byId("copy-link").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(shareLink);
@@ -222,6 +232,7 @@ byId("copy-source").addEventListener("click", async () => {
 });
 
 byId("ask-delete").addEventListener("click", () => {
+  if (selectedGame.id === defaultGameId) return;
   options.close();
   byId("delete-message").textContent = `Chceš smazat hru „${selectedGame.title}“?`;
   byId("delete-notice").textContent = "";
@@ -230,6 +241,7 @@ byId("ask-delete").addEventListener("click", () => {
 byId("delete-game").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   const game = selectedGame;
+  if (game.id === defaultGameId) return;
   button.disabled = true;
   try {
     await removeGame(game.id);
@@ -270,96 +282,98 @@ byId("undo-delete").addEventListener("click", async (event) => {
 
 byId("play-shared").addEventListener("click", () => {
   sharedDialog.close();
-  play(sharedGame, true);
+  play(sharedGame);
 });
 
 nameGameButton.addEventListener("click", () => {
-  nameGameButton.hidden = true;
+  byId("playing-title").hidden = true;
+  playerNotice.textContent = "";
+  gameNameInput.value = playingGame.title || "";
   saveGameForm.hidden = false;
-  byId("new-game-name").focus();
+  gameNameInput.focus();
+  gameNameInput.select();
 });
 byId("cancel-save").addEventListener("click", () => {
-  saveGameForm.hidden = true;
-  saveGameForm.reset();
-  byId("player-notice").textContent = "";
-  nameGameButton.hidden = false;
+  playerNotice.textContent = "";
+  showGameName();
   nameGameButton.focus();
 });
 
 saveGameForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const field = byId("new-game-name");
-  const title = field.value.trim().replace(/\s+/g, " ");
+  const submitButton = byId("save-game");
+  if (submitButton.disabled) return;
+
+  const title = gameNameInput.value.trim().replace(/\s+/g, " ");
   if (!title) {
-    byId("player-notice").textContent = "Napiš jméno hry.";
-    field.focus();
+    playerNotice.textContent = "Napiš jméno hry.";
+    gameNameInput.setAttribute("aria-invalid", "true");
+    gameNameInput.focus();
     return;
   }
-  const submitButton = byId("save-game");
   const cancelButton = byId("cancel-save");
   const game = playingGame;
+  gameNameInput.readOnly = true;
   submitButton.disabled = true;
   cancelButton.disabled = true;
   try {
-    const saved = await addToShelf({ ...game, title });
+    const saved = game.id ? await renameGame(game.id, title) : await addToShelf({ ...game, title });
+    if (!saved) throw new Error("Hra už není uložená.");
+    if (game.id) {
+      games = games.map((item) => item.id === saved.id ? saved : item);
+      showGames();
+    }
     if (playingGame === game && !player.hidden) {
       playingGame = saved;
-      byId("playing-title").textContent = saved.title;
       screen.firstElementChild.title = saved.title;
-      saveGameForm.hidden = true;
-      byId("restart-game").focus();
-      byId("player-notice").textContent = "Hra je mezi tvými hrami.";
+      showGameName();
+      updatePlayerAddress(saved);
+      nameGameButton.focus();
+      playerNotice.textContent = game.id ? "Jméno je uložené." : "Hra je mezi tvými hrami.";
     }
   } catch {
     if (playingGame === game && !player.hidden) {
-      byId("player-notice").textContent = "Hru se nepodařilo uložit. Zkus to znovu.";
+      playerNotice.textContent = game.id ? "Jméno se nepodařilo uložit. Zkus to znovu." : "Hru se nepodařilo uložit. Zkus to znovu.";
     }
   } finally {
+    gameNameInput.readOnly = false;
     submitButton.disabled = false;
     cancelButton.disabled = false;
   }
 });
 
-function updateFullscreenButton() {
-  const fullscreen = document.fullscreenElement === player;
-  const expanded = player.classList.contains("expanded");
-  const label = fullscreen ? "Ukončit celou obrazovku" : expanded ? "Zmenšit hru" : "Celá obrazovka";
-  fullscreenButton.textContent = fullscreen || expanded ? "↙" : "⛶";
-  fullscreenButton.setAttribute("aria-label", label);
-  fullscreenButton.title = label;
-}
-
-document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && !player.hidden) fullscreenButton.focus();
+});
 fullscreenButton.addEventListener("click", async () => {
-  if (document.fullscreenElement === player) {
-    await document.exitFullscreen();
-    return;
-  }
-  if (player.classList.contains("expanded")) {
-    player.classList.remove("expanded");
-    updateFullscreenButton();
-    return;
-  }
-  if (document.fullscreenEnabled && player.requestFullscreen) {
+  const game = playingGame;
+  if (document.fullscreenEnabled && screen.requestFullscreen) {
     try {
-      await player.requestFullscreen();
-      if (player.hidden && document.fullscreenElement === player) await document.exitFullscreen();
+      await screen.requestFullscreen();
+      if (playingGame !== game && document.fullscreenElement === screen) await document.exitFullscreen();
       return;
     } catch {
-      // Some mobile browsers allow only media elements to enter fullscreen.
+      // Some mobile browsers expose fullscreen but reject non-media elements.
     }
   }
-  if (!player.hidden) {
+  if (playingGame === game && history.state?.gamePocket === "player") {
+    history.pushState({ ...history.state, gamePocket: "fullscreen" }, "");
     player.classList.add("expanded");
-    updateFullscreenButton();
+    screen.focus({ preventScroll: true });
   }
 });
 
 byId("restart-game").addEventListener("click", loadPlayer);
 byId("back-to-shelf").addEventListener("click", () => {
-  if (document.fullscreenElement === player) document.exitFullscreen();
+  const canGoBack = history.state?.gamePocket === "player";
+  showShelf();
+  // Unmount the game before traversing history so its level navigation can't intercept Back.
+  if (canGoBack) history.back();
+});
+
+function showShelf() {
+  if (document.fullscreenElement === screen) document.exitFullscreen();
   player.classList.remove("expanded");
-  updateFullscreenButton();
   player.hidden = true;
   playingGame = null;
   screen.replaceChildren();
@@ -367,29 +381,47 @@ byId("back-to-shelf").addEventListener("click", () => {
   siteHeader.hidden = false;
   if (library.contains(shelfFocus) && !pasteFallback.contains(shelfFocus)) shelfFocus.focus();
   else byId("paste-game").focus();
-});
+}
 
-byId("play-demo").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    const response = await fetch("./star-pop.html");
-    if (!response.ok) throw new Error("Hvězdolov se nepodařilo načíst");
-    const html = await response.text();
-    if (player.hidden && !sharedDialog.open) play({ title: "Hvězdolov", html });
-  } catch {
-    announce("Hvězdolov teď nejde otevřít. Zkus to znovu.");
-  } finally {
-    button.disabled = false;
+window.addEventListener("popstate", () => {
+  if (player.hidden) return;
+  const view = history.state?.gamePocket;
+  if (!view) {
+    showShelf();
+    return;
   }
+  const wasExpanded = player.classList.contains("expanded");
+  player.classList.toggle("expanded", view === "fullscreen");
+  if (wasExpanded && view === "player") {
+    fullscreenButton.focus();
+    if (!location.hash && playingGame.id) updatePlayerAddress(playingGame);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && history.state?.gamePocket === "fullscreen") history.back();
 });
 
 window.addEventListener("hashchange", askAboutSharedGame);
 askAboutSharedGame();
 
 try {
-  games = (await listGames()).sort((first, second) => second.created - first.created);
-  showGames();
+  games = await listGames();
 } catch {
   announce("Tady se hry ukládat nedají. Pořád si je můžeš zahrát.");
 }
+if (!games.some(({ id }) => id === defaultGameId)) {
+  try {
+    const response = await fetch("./star-pop.html");
+    if (!response.ok) throw new Error("Hvězdolov se nepodařilo načíst.");
+    const game = { id: defaultGameId, title: "Hvězdolov", html: await response.text(), created: 0, color: 0 };
+    try {
+      games = await seedGame(game);
+    } catch {
+      games.push(game);
+    }
+  } catch {
+    announce("Hvězdolov se nepodařilo načíst.");
+  }
+}
+games.sort((first, second) => second.created - first.created);
+showGames();

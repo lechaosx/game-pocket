@@ -21,6 +21,30 @@ export const listGames = () => useGames("readonly", (games) => games.getAll());
 export const saveGame = (game) => useGames("readwrite", (games) => games.put(game));
 export const removeGame = (id) => useGames("readwrite", (games) => games.delete(id));
 
+export function seedGame(game) {
+  return useGames("readwrite", (games) => {
+    const current = games.getAll();
+    current.onsuccess = () => {
+      if (current.result.some(({ id }) => id === game.id)) return;
+      games.add(game);
+      current.result.push(game);
+    };
+    return current;
+  });
+}
+
+export function renameGame(id, title) {
+  return useGames("readwrite", (games) => {
+    const current = games.get(id);
+    current.onsuccess = () => {
+      if (!current.result) return;
+      current.result.title = title;
+      games.put(current.result);
+    };
+    return current;
+  });
+}
+
 export function insertGame(game) {
   return useGames("readwrite", (games) => {
     const current = games.getAll();

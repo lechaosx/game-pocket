@@ -7,10 +7,12 @@ A Czech-language playground for standalone HTML games. Open a game from the clip
 ## Play and keep a game
 
 1. Copy the complete HTML game, with or without Markdown code fences.
-2. Tap **Spustit hru**. If the browser needs you to paste, use the field on the page. The game starts as soon as you paste.
-3. Use the **Celá obrazovka** control to expand the player. Choose **Pojmenovat a uložit** to name the game and add it to **Tvoje hry**.
+2. Tap **Spustit hru**. If the browser asks for clipboard access, allow it. You can also use the paste field if the app can't read the clipboard.
+3. Tap **Pojmenuj hru** in the player and save a name to keep the game under **Tvoje hry**. Tap the title of a saved game to rename it.
 
-From a saved game's options, **Kopírovat odkaz** creates a shareable link. Small games travel in the link itself, up to 4,000 characters for the complete URL. **Kopírovat zdrojový kód** copies the HTML without displaying it, ready to paste into the tool of your choice.
+Tap any game in **Tvoje hry** to play. **Celá obrazovka** shows only the game. Use the browser or device's fullscreen exit control, or use Back if the player is using its in-page fallback.
+
+Copy the address while playing a small saved game, or choose **Kopírovat odkaz** from its **⋮** menu. The whole game travels in the link, up to 4,000 characters for the complete URL. **Kopírovat zdrojový kód** copies the HTML without displaying it. The built-in game can be shared and renamed, and stays on the shelf.
 
 The shelf lives in IndexedDB for this site and browser profile. Clearing the site's data clears the shelf. Games run in sandboxed frames with inline scripts, styles, and embedded assets. Host everything a game needs inside its HTML file, since the player blocks external subresources.
 
