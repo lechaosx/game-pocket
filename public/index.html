@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffaf5">
   <title>Kapsa her</title>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./app.mjs?v=3"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script type="module" src="./app.mjs?v=4"></script>
 </head>
 <body>
   <header id="site-header">
@@ -27,15 +27,11 @@
           <textarea id="paste-target" aria-label="Sem vlož hru" inputmode="none" spellcheck="false"></textarea>
         </label>
       </div>
-      <p class="notice paste-notice" id="paste-notice" role="status"></p>
     </section>
 
     <section class="shelf" aria-labelledby="shelf-title">
       <h1 id="shelf-title">Tvoje hry</h1>
-      <div class="undo-banner" id="undo-banner" hidden>
-        <p id="undo-message" role="status"></p>
-        <button class="button button-outline" id="undo-delete" type="button">Vrátit smazání</button>
-      </div>
+      <button class="button button-outline" id="undo-delete" type="button" hidden>Vrátit smazání</button>
       <ul class="game-list" id="game-list"></ul>
     </section>
   </main>
@@ -46,36 +42,8 @@
         <span class="tile-star" aria-hidden="true"></span>
         <span class="card-title"></span>
       </button>
-      <button class="more-button" type="button"><span aria-hidden="true">⋮</span></button>
     </li>
   </template>
-
-  <dialog class="sheet" id="game-options" aria-labelledby="options-title" closedby="any">
-    <h2 id="options-title"></h2>
-    <div class="option-links">
-      <button class="button button-outline" id="copy-link" type="button" disabled>Kopírovat odkaz</button>
-      <button class="button button-quiet" id="copy-source" type="button">Kopírovat zdrojový kód</button>
-      <button class="button button-danger" id="ask-delete" type="button">Smazat hru</button>
-    </div>
-    <p class="notice" id="options-notice" role="status"></p>
-    <label class="manual-link" id="manual-link" hidden>
-      Odkaz na hru
-      <input id="link-text" type="text" readonly>
-    </label>
-    <form method="dialog" class="dialog-actions">
-      <button class="button button-outline" autofocus>Zavřít</button>
-    </form>
-  </dialog>
-
-  <dialog class="sheet" id="delete-dialog" aria-labelledby="delete-title">
-    <h2 id="delete-title">Smazat hru?</h2>
-    <p id="delete-message"></p>
-    <p class="notice" id="delete-notice" role="status"></p>
-    <div class="dialog-actions">
-      <form method="dialog"><button class="button button-outline" autofocus>Zpátky</button></form>
-      <button class="button button-danger" id="delete-game" type="button">Smazat hru</button>
-    </div>
-  </dialog>
 
   <dialog class="sheet" id="shared-game" aria-labelledby="shared-title">
     <h2 id="shared-title"></h2>
@@ -91,21 +59,19 @@
       <div class="player-bar">
         <button class="button button-outline" id="back-to-shelf" type="button" aria-label="Zpátky ke hrám"><span aria-hidden="true">←</span> Zpátky</button>
         <div class="player-title">
-          <h1 id="playing-title"><button class="title-button" id="name-game" type="button"><span id="game-title-label"></span><span class="title-pencil" aria-hidden="true">✎</span></button></h1>
-          <form class="save-game-form" id="save-game-form" hidden novalidate>
-            <input id="new-game-name" type="text" aria-label="Jméno hry" placeholder="Jméno hry" maxlength="60" enterkeyhint="done" required>
-            <div class="save-actions">
-              <button class="button button-outline" id="cancel-save" type="button">Zrušit</button>
-              <button class="button button-solid" id="save-game" type="submit">Uložit</button>
-            </div>
+          <h1 id="playing-title">
+            <span id="built-in-game-title" hidden></span>
+            <button class="title-button" id="name-game" type="button"><span id="game-title-label"></span><span class="title-pencil" aria-hidden="true">✎</span></button>
+          </h1>
+          <form id="save-game-form" hidden>
+            <input id="new-game-name" type="text" aria-label="Jméno hry" placeholder="Jméno hry" maxlength="60" enterkeyhint="done">
           </form>
         </div>
         <div class="player-actions">
-          <button class="button button-outline" id="restart-game" type="button"><span aria-hidden="true">↻</span> Hrát znovu</button>
+          <button class="button button-outline" id="copy-source" type="button">Kopírovat zdrojový kód</button>
           <button class="button button-outline fullscreen-button" id="fullscreen-game" type="button" aria-label="Celá obrazovka" title="Celá obrazovka">⛶</button>
         </div>
       </div>
-      <p class="notice player-notice" id="player-notice" role="status"></p>
     </header>
     <div id="game-screen" tabindex="-1"></div>
   </main>
