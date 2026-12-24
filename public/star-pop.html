@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hvězdolov</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 12px;
+      padding: 15px;
+      background: radial-gradient(ellipse at 50% 38%, #4d2a92, #21123f 75%);
+      color: #fff6fe;
+      font: 1rem/1.35 system-ui, sans-serif;
+      text-align: center;
+    }
+    h1 { font-size: clamp(1.35rem, 5vw, 2.3rem); margin: 0; }
+    p { margin: 0; }
+    .score { font-weight: 800; color: #ffe8aa; }
+    #sky {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 620px);
+      height: clamp(150px, 55vh, 430px);
+      overflow: hidden;
+      border: 1px solid #b78ce866;
+      border-radius: 24px;
+      background: radial-gradient(circle, #d6bcf68c .8px, transparent 1.4px) 0 0 / 24px 24px, #2d184e;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      min-width: 48px;
+      min-height: 48px;
+    }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+    #star {
+      position: absolute;
+      left: var(--x, 50%);
+      top: var(--y, 50%);
+      transform: translate(-50%, -50%);
+      width: clamp(56px, 12vmin, 80px);
+      height: clamp(56px, 12vmin, 80px);
+      border-radius: 20px;
+      background: #5a378f;
+      color: #ffe394;
+      font-size: clamp(2.2rem, 8vmin, 3.75rem);
+      line-height: 1;
+      text-shadow: 0 3px 0 #ba6781;
+      box-shadow: 0 5px 15px #1f0c3f99;
+      touch-action: manipulation;
+    }
+    #star:hover { background: #7350a8; }
+    #again { margin-top: 12px; padding: 10px 15px; border-radius: 12px; background: #e5ffa9; color: #261639; font-weight: 800; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <h1>Hvězdolov</h1>
+  <p>Chyť 10 hvězd. Stačí na ně klepnout!</p>
+  <p class="score" id="score" role="status">0 z 10 hvězd</p>
+  <div id="sky">
+    <button id="star" type="button" aria-label="Chytit hvězdu">✦</button>
+    <div id="win" hidden>
+      <p>Máš všech 10 hvězd!</p>
+      <button id="again" type="button">Hrát znovu</button>
+    </div>
+  </div>
+  <script>
+    const star = document.getElementById("star");
+    const score = document.getElementById("score");
+    const win = document.getElementById("win");
+    const again = document.getElementById("again");
+    const positions = [[50, 50], [23, 24], [76, 62], [65, 24], [24, 72], [52, 72], [42, 24], [76, 34], [27, 49], [68, 71]];
+    let count = 0;
+
+    function updateStar() {
+      const [x, y] = positions[count];
+      star.style.setProperty("--x", x + "%");
+      star.style.setProperty("--y", y + "%");
+    }
+
+    star.addEventListener("click", () => {
+      count += 1;
+      score.textContent = count + " z 10 hvězd";
+      if (count === 10) {
+        star.hidden = true;
+        win.hidden = false;
+        again.focus();
+      } else {
+        updateStar();
+      }
+    });
+
+    again.addEventListener("click", () => {
+      count = 0;
+      score.textContent = "0 z 10 hvězd";
+      win.hidden = true;
+      star.hidden = false;
+      updateStar();
+      star.focus();
+    });
+  </script>
+</body>
+</html>
