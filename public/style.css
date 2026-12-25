@@ -7,6 +7,8 @@
 
 :root {
   color-scheme: light;
+  overflow: hidden;
+  overscroll-behavior: none;
   font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
   color: #48213d;
   background: #fff8ed;
@@ -23,7 +25,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-width: 280px; min-height: 100vh; background: radial-gradient(#b4638626 .7px, transparent 1px) var(--cream); background-size: 17px 17px; }
+body { position: fixed; inset: 0 0 auto; display: flex; flex-direction: column; margin: 0; min-width: 280px; height: 100vh; height: 100dvh; overflow: hidden; background: radial-gradient(#b4638626 .7px, transparent 1px) var(--cream); background-size: 17px 17px; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
@@ -31,7 +33,7 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #7e3159; outline-offset: 4px; }
 
 .page { width: min(770px, calc(100% - 64px)); margin-inline: auto; }
-#library { padding-bottom: 32px; }
+#library { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-bottom: 12px; }
 .header-inner { min-height: 94px; display: flex; align-items: center; }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--ink); text-decoration: none; font-family: var(--display); font-size: 2.45rem; line-height: 1; font-weight: 660; white-space: nowrap; letter-spacing: -.045em; }
 .brand-mark {
@@ -70,6 +72,7 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 
 .welcome {
   display: grid;
+  flex: none;
   gap: 10px;
   padding: 15px 18px 17px;
   border: 2px solid #ca88a8;
@@ -79,9 +82,9 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 }
 .welcome p { color: #674257; font-size: 1rem; line-height: 1.4; margin: 0; }
 
-.shelf { margin-top: 30px; }
+.shelf { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-top: 30px; }
 .shelf h1 { margin: 0 0 13px; font-family: var(--display); font-size: clamp(1.95rem, 4vw, 2.5rem); line-height: 1.1; font-weight: 620; letter-spacing: -.045em; }
-.game-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; }
+.game-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 12px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 5px 6px; margin: -4px -5px 0; }
 .game-tile { min-width: 0; }
 .game-card {
   display: flex;
@@ -115,7 +118,7 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 [data-color="2"] { --art-bg: #ff98b6; --art-ink: #58203f; }
 [data-color="3"] { --art-bg: #89d3ff; --art-ink: #25365e; }
 .card-title { min-width: 0; overflow-wrap: anywhere; font-family: var(--display); font-size: 1.12rem; font-weight: 550; }
-#undo-delete { margin-bottom: 14px; }
+#undo-delete { flex: none; align-self: flex-start; margin-bottom: 14px; }
 
 kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius: 4px; font-weight: 700; }
 .paste-hint-touch { display: none; }
@@ -128,9 +131,7 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
 .paste-target:focus-within { outline: 2px solid #9a4270; outline-offset: 3px; }
 .paste-target textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; }
 
-:root:has(#player:not([hidden])) { overflow: hidden; overscroll-behavior: none; }
-body:has(#player:not([hidden])) { position: fixed; inset: 0; overflow: hidden; }
-.player { display: flex; flex-direction: column; width: min(94%, 1260px); height: 100vh; height: 100dvh; margin-inline: auto; overflow: hidden; background: #fff; }
+.player { display: flex; flex-direction: column; width: min(94%, 1260px); height: 100%; margin-inline: auto; overflow: hidden; background: #fff; }
 .player.expanded { width: 100%; }
 .player.expanded .player-controls { display: none; }
 .player-controls { background: var(--shell); border-bottom: 2px solid #ca88a8; }

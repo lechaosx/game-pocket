@@ -1,4 +1,5 @@
 import { readGame } from "./game-data.mjs?v=2";
+import { findSavedGame, formatGameHtml } from "./game-html.mjs";
 import { insertGame, listGames, removeGame, renameGame, saveGame, seedGame } from "./storage.mjs?v=2";
 
 const byId = (id) => document.getElementById(id);
@@ -120,7 +121,7 @@ function play(game, expanded = false) {
   saveGameName();
   if (player.hidden) {
     shelfFocus = document.activeElement;
-    shelfScrollY = window.scrollY;
+    shelfScrollY = gameList.scrollTop;
   }
   const view = expanded ? "fullscreen" : "player";
   if (history.state?.gamePocket !== view) {
@@ -145,7 +146,7 @@ function previewGame(game) {
     announce(pasteError);
     return;
   }
-  play({ html: game.html });
+  play(findSavedGame(games, game.html) ?? { html: formatGameHtml(game.html) });
 }
 
 document.addEventListener("paste", (event) => {
@@ -157,7 +158,7 @@ byId("paste-target").addEventListener("beforeinput", (event) => event.preventDef
 
 byId("copy-source").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(playingGame.html);
+    await navigator.clipboard.writeText(formatGameHtml(playingGame.html));
     announce("Kód je zkopírovaný.");
   } catch {
     announce("Kód se nepodařilo zkopírovat. Zkus to znovu.");
@@ -281,7 +282,7 @@ function showShelf() {
   siteHeader.hidden = false;
   if (library.contains(shelfFocus) && shelfFocus !== byId("paste-target")) shelfFocus.focus({ preventScroll: true });
   else byId("shelf-title").focus({ preventScroll: true });
-  window.scrollTo(0, shelfScrollY);
+  gameList.scrollTop = shelfScrollY;
 }
 
 window.addEventListener("popstate", () => {
