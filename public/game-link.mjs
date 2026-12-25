@@ -1,7 +1,6 @@
 import { packGame, unpackGame } from "./game-data.mjs";
 
 export const linkMarker = "#hra=v1.";
-const maxLinkLength = 4000;
 const maxGameBytes = 256 * 1024;
 
 export async function makeGameLink(game, page) {
@@ -12,17 +11,17 @@ export async function makeGameLink(game, page) {
   url.hash = "";
   const compressed = packed.stream().pipeThrough(new CompressionStream("gzip"));
   const bytes = new Uint8Array(await new Response(compressed).arrayBuffer());
-  if (bytes.length > maxLinkLength) return null;
-  const payload = btoa(String.fromCharCode(...bytes))
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 16384) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+  }
+  const payload = btoa(binary)
     .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 
-  const link = url.href + linkMarker + payload;
-  return link.length <= maxLinkLength ? link : null;
+  return url.href + linkMarker + payload;
 }
 
 export async function readGameLink(link) {
-  if (link.length > maxLinkLength) return null;
-
   const hash = new URL(link).hash;
   if (!hash.startsWith(linkMarker)) return null;
   const payload = hash.slice(linkMarker.length);

@@ -1,10 +1,9 @@
 import { readGame } from "./game-data.mjs";
-import { makeGameLink, readGameLink } from "./game-link.mjs";
+import { makeGameLink, readGameLink } from "./game-link.mjs?v=2";
 import { insertGame, listGames, removeGame, renameGame, saveGame, seedGame } from "./storage.mjs?v=2";
 
 const byId = (id) => document.getElementById(id);
 const gameList = byId("game-list");
-const pasteFallback = byId("paste-fallback");
 const sharedDialog = byId("shared-game");
 const player = byId("player");
 const library = byId("library");
@@ -22,8 +21,8 @@ const openDraftKey = "kapsa-her-open-draft";
 let games = [];
 let sharedGame;
 let sharedLinkRequest = 0;
-let clipboardRequest = 0;
 let playingGame;
+let rememberedDraft;
 let shelfFocus;
 let deletedGame;
 let toastTimeout;
@@ -101,11 +100,19 @@ async function updatePlayerAddress(game, reportSizeLimit = true) {
     return;
   }
   if (playingGame !== game || location.href !== page.href || history.state?.gamePocket !== view) return;
-  if (link) history.replaceState({ ...history.state, shareHash: new URL(link).hash }, "", link);
-  else if (reportSizeLimit) announce("Tahle hra je na odkaz moc velká.");
+  if (!link) {
+    if (reportSizeLimit) announce("Tahle hra je na odkaz moc velká.");
+    return;
+  }
+  try {
+    history.replaceState({ ...history.state, shareHash: new URL(link).hash }, "", link);
+  } catch {
+    if (reportSizeLimit) announce("Prohlížeč tenhle odkaz nedokáže použít.");
+  }
 }
 
 function rememberDraft(game) {
+  rememberedDraft = game;
   try {
     sessionStorage.removeItem(openDraftKey);
     if (game) sessionStorage.setItem(openDraftKey, JSON.stringify(game));
@@ -114,18 +121,21 @@ function rememberDraft(game) {
   }
 }
 
-function gameToReload(state) {
-  if (state.openGameId) return games.find(({ id }) => id === state.openGameId);
-  try {
-    return JSON.parse(sessionStorage.getItem(openDraftKey));
-  } catch {
-    return null;
+function gameFromHistory(state) {
+  let draft;
+  if (!state.openGameId) {
+    try {
+      draft = rememberedDraft ?? JSON.parse(sessionStorage.getItem(openDraftKey));
+    } catch {
+      return null;
+    }
   }
+  const gameId = state.openGameId ?? draft?.id;
+  return gameId ? games.find(({ id }) => id === gameId) : draft;
 }
 
 function play(game, expanded = false) {
   saveGameName();
-  clipboardRequest++;
   if (player.hidden) shelfFocus = document.activeElement;
   const view = expanded ? "fullscreen" : "player";
   if (history.state?.gamePocket !== view) {
@@ -135,13 +145,12 @@ function play(game, expanded = false) {
   player.classList.toggle("expanded", expanded);
   playingGame = game;
   showGameName();
-  pasteFallback.hidden = true;
   library.hidden = true;
   siteHeader.hidden = true;
   player.hidden = false;
   loadPlayer();
   updatePlayerAddress(game);
-  (expanded ? screen : byId("back-to-shelf")).focus();
+  (expanded ? screen : player).focus();
 }
 
 const pasteError = "Tady žádná hra není. Zkopíruj celou hru a zkus to znovu.";
@@ -152,23 +161,6 @@ function previewGame(game) {
     return;
   }
   play({ html: game.html });
-}
-
-async function pasteGame() {
-  const request = ++clipboardRequest;
-  let text;
-  try {
-    text = await navigator.clipboard?.readText();
-  } catch {
-    // A native paste gesture still works when the browser refuses the read.
-  }
-  if (request !== clipboardRequest || !player.hidden || document.querySelector("dialog[open]")) return;
-  if (typeof text === "string") {
-    previewGame(readGame(text));
-  } else {
-    pasteFallback.hidden = false;
-    byId("paste-target").focus();
-  }
 }
 
 async function askAboutSharedGame() {
@@ -191,7 +183,6 @@ async function askAboutSharedGame() {
   sharedDialog.showModal();
 }
 
-byId("paste-game").addEventListener("click", pasteGame);
 document.addEventListener("paste", (event) => {
   if (!player.hidden || document.querySelector("dialog[open]")) return;
   event.preventDefault();
@@ -218,7 +209,7 @@ undoDeleteButton.addEventListener("click", async () => {
     if (deletedGame === game) {
       deletedGame = null;
       undoDeleteButton.hidden = true;
-      byId("paste-game").focus();
+      byId("shelf-title").focus();
     }
     announce("Hra je zpátky mezi tvými hrami.");
   } catch {
@@ -288,6 +279,8 @@ async function saveGameName() {
       screen.firstElementChild.title = saved.title || "Hra";
       showGameName();
       updatePlayerAddress(saved);
+    } else if (rememberedDraft === game && saved.id) {
+      rememberDraft({ id: saved.id });
     }
   } catch {
     announce(title ? "Jméno se nepodařilo uložit. Zkus to znovu." : "Hru se nepodařilo smazat. Zkus to znovu.");
@@ -317,16 +310,8 @@ fullscreenButton.addEventListener("click", async () => {
   }
 });
 
-byId("back-to-shelf").addEventListener("click", () => {
-  const canGoBack = history.state?.gamePocket === "player";
-  showShelf();
-  // Unmount the game before traversing history so its level navigation can't intercept Back.
-  if (canGoBack) history.back();
-});
-
 function showShelf() {
   saveGameName();
-  rememberDraft(null);
   if (document.fullscreenElement === screen) document.exitFullscreen();
   player.classList.remove("expanded");
   player.hidden = true;
@@ -334,15 +319,21 @@ function showShelf() {
   screen.replaceChildren();
   library.hidden = false;
   siteHeader.hidden = false;
-  if (library.contains(shelfFocus) && !pasteFallback.contains(shelfFocus)) shelfFocus.focus();
-  else byId("paste-game").focus();
+  if (library.contains(shelfFocus) && shelfFocus !== byId("paste-target")) shelfFocus.focus();
+  else byId("shelf-title").focus();
 }
 
 window.addEventListener("popstate", () => {
-  if (player.hidden) return;
-  const view = history.state?.gamePocket;
+  const state = history.state;
+  const view = state?.gamePocket;
   if (!view) {
-    showShelf();
+    if (!player.hidden) showShelf();
+    return;
+  }
+  if (player.hidden) {
+    const game = gameFromHistory(state);
+    if (game) play(game, view === "fullscreen");
+    else history.replaceState(null, "", location.pathname + location.search);
     return;
   }
   const wasExpanded = player.classList.contains("expanded");
@@ -385,7 +376,7 @@ games.sort((first, second) => second.created - first.created);
 showGames();
 
 if (reloadState) {
-  const game = gameToReload(reloadState);
+  const game = gameFromHistory(reloadState);
   if (game) play(game, reloadState.gamePocket === "fullscreen");
   else askAboutSharedGame();
 }

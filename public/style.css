@@ -67,14 +67,12 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 .button-solid { background: #8d365e; color: white; }
 .button-solid:hover:not(:disabled) { background: #713052; }
 
-.icon-paste { position: relative; width: 16px; height: 17px; border: 2px solid currentColor; border-radius: 3px; }
+.icon-paste { position: relative; width: 16px; height: 17px; flex: none; border: 2px solid currentColor; border-radius: 3px; }
 .icon-paste::before { content: ""; position: absolute; width: 5px; height: 3px; top: -4px; left: 2px; border: 1.5px solid currentColor; border-radius: 2px; background: #ffda7d; }
 
 .welcome {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 20px;
+  display: grid;
+  gap: 10px;
   padding: 15px 18px 17px;
   border: 2px solid #ca88a8;
   border-radius: 21px 24px 23px 20px;
@@ -82,9 +80,6 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
   box-shadow: 2px 4px 0 #e8c1d3;
 }
 .welcome p { color: #674257; font-size: 1rem; line-height: 1.4; margin: 0; }
-.button-paste { min-height: 58px; min-width: 190px; padding-inline: 21px; gap: 12px; border: 2px solid var(--berry); border-radius: 15px 16px 17px 14px; background: #ffda7d; color: #5b2b42; font-family: var(--display); font-size: 1.35rem; font-weight: 620; box-shadow: 2px 4px 0 #bf7a9d; }
-.button-paste:hover { background: #ffe599; }
-.button-paste:active { transform: translate(1px, 2px); box-shadow: 1px 2px 0 #bf7a9d; }
 
 .shelf { margin-top: 30px; }
 .shelf h1 { margin: 0 0 13px; font-family: var(--display); font-size: clamp(1.95rem, 4vw, 2.5rem); line-height: 1.1; font-weight: 620; letter-spacing: -.045em; }
@@ -137,8 +132,7 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
   .paste-hint-keys { display: none; }
 }
 
-.paste-fallback { flex-basis: 100%; padding-top: 5px; }
-.paste-target { position: relative; display: grid; place-items: center; min-height: 65px; margin: 7px 0 3px; padding: 8px; border: 2px dashed #af6187; border-radius: 13px; color: #722e51; background: #fffaf5; font-weight: 750; }
+.paste-target { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 65px; padding: 8px; border: 2px dashed var(--berry); border-radius: 15px 16px 17px 14px; color: #5b2b42; background: #ffda7d; font: 620 1.35rem/1.2 var(--display); }
 .paste-target:focus-within { outline: 2px solid #9a4270; outline-offset: 3px; }
 .paste-target textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; }
 
@@ -146,7 +140,7 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
 .player.expanded { width: 100%; }
 .player.expanded .player-controls { display: none; }
 .player-controls { background: var(--shell); border-bottom: 2px solid #ca88a8; }
-.player-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 60px; padding: 7px 12px; }
+.player-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 60px; padding: 7px 12px; }
 .player-title { min-width: 0; }
 .player-title h1 { margin: 0; font-family: var(--display); font-size: 1.6rem; font-weight: 620; }
 .title-button { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 46px; padding: 3px 8px; border: 1px solid transparent; border-radius: 10px; color: inherit; background: transparent; text-align: left; }
@@ -155,7 +149,9 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
 #game-title-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-pencil { flex: none; color: var(--berry); font-family: system-ui, sans-serif; font-size: 1.1rem; }
 .player-actions { display: flex; gap: 8px; min-width: 0; }
-.player-bar .fullscreen-button { flex: 0 0 46px; padding: 0; font-size: 1.5rem; }
+#copy-source { gap: 5px; padding-inline: 10px; }
+#copy-source code { font-size: .9rem; }
+.player-bar .fullscreen-button { width: 46px; flex: none; padding: 0; font-size: 1.5rem; }
 #new-game-name { width: 100%; min-width: 0; min-height: 46px; border: 1.5px solid var(--berry); border-radius: 11px; padding: 3px 8px; color: var(--ink); background: #fffaf5; font: 620 1.6rem/1 var(--display); }
 #game-screen { flex: 1; min-height: 0; display: flex; }
 #game-screen:fullscreen { width: 100%; height: 100%; background: #fff; }
@@ -171,19 +167,17 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
   .header-inner { min-height: 82px; }
   .brand { gap: 10px; font-size: 2.15rem; }
   .brand-mark { width: 41px; height: 41px; font-size: 1.65rem; }
-  .welcome { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 14px 11px; }
-  .welcome > p { text-align: center; }
-  .button-paste { width: 100%; }
+  .welcome { padding: 14px 14px 11px; }
   .shelf { margin-top: 28px; }
   .game-list { grid-template-columns: minmax(0, 1fr); }
   .player { width: 100%; }
-  .player-bar { grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 8px; }
-  .player-title { grid-column: 1 / -1; grid-row: 2; }
-  .player-actions { justify-self: end; }
+  .player-bar { gap: 8px; padding: 8px; }
+  .player-title h1, #new-game-name { font-size: clamp(1.05rem, 5vw, 1.6rem); }
   .player-bar .button { padding-inline: 9px; font-size: .9rem; }
   .player-bar .fullscreen-button { padding-inline: 0; font-size: 1.45rem; }
 }
 
 @media (max-width: 340px) {
-  .player-bar .button span { display: none; }
+  .player-title { grid-column: 1 / -1; grid-row: 2; }
+  .player-actions { grid-column: 2; }
 }

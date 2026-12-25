@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { makeGameLink, readGameLink } from "../public/game-link.mjs";
 
@@ -16,10 +17,11 @@ test("rejects links with an invalid package or unsupported version", async () =>
   assert.equal(await readGameLink(base + "#hra=v9.AB"), null);
 });
 
-test("limits the whole link to 4000 characters", async () => {
-  const longBase = base + "x".repeat(3960);
-  assert.equal(await makeGameLink(game, longBase), null);
-  assert.equal(await readGameLink(longBase + "#hra=v1." + "A".repeat(100)), null);
+test("round-trips long URLs for games within the decoded size limit", async () => {
+  const largeGame = { ...game, html: game.html + "<!--" + randomBytes(150000).toString("base64") + "-->" };
+  const link = await makeGameLink(largeGame, base);
+  assert.ok(link?.length > 150000);
+  assert.deepEqual(await readGameLink(link), largeGame);
 });
 
 test("rejects links that expand past the size limit", async () => {

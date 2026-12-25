@@ -7,14 +7,14 @@ A Czech-language playground for standalone HTML games. Open a game from the clip
 ## Play and keep a game
 
 1. Copy the complete HTML game, with or without Markdown code fences.
-2. Tap **Spustit hru**. If the browser asks for clipboard access, allow it. You can also use the paste field if the app can't read the clipboard.
+2. Paste into **Sem vlož hru** on the shelf to start playing.
 3. Tap **Pojmenuj hru** in the player, enter a name, and tap outside the field to keep the game under **Tvoje hry**. Tap a saved game's title to rename it the same way.
 
-Tap any game in **Tvoje hry** to play. Refresh the browser to restart the open game. **Celá obrazovka** shows only the game. Use the browser or device's fullscreen exit control, or use Back if the player is using its in-page fallback.
+Tap any game in **Tvoje hry** to play. Use the browser's Back button to return to the shelf. Refresh the browser to restart the open game. **Celá obrazovka** shows only the game. Use the browser or device's fullscreen exit control, or use Back if the player is using its in-page fallback.
 
 Clear one of your saved game names and tap outside the field to remove the game from the shelf. **Vrátit smazání** on the shelf restores the most recently removed game. The built-in game has a fixed title.
 
-Copy the address while playing a small saved game to share it. The limit is 4,000 characters for the complete URL and 256 KiB for the unpacked game data. Larger games still play locally. **Kopírovat zdrojový kód** in the player copies the HTML without displaying it.
+Copy the address while playing a saved game to share it. The unpacked game data can be up to 256 KiB. Browsers and messaging apps may have their own limits on link length. The `<html>` button in the player copies the source code.
 
 The shelf lives in IndexedDB for this site and browser profile. Clearing the site's data clears the shelf. Games run in sandboxed frames with inline scripts, styles, and embedded assets. Host everything a game needs inside its HTML file, since the player blocks external subresources.
 

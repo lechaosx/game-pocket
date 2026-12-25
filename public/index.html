@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffaf5">
   <title>Kapsa her</title>
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script type="module" src="./app.mjs?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script type="module" src="./app.mjs?v=5"></script>
 </head>
 <body>
   <header id="site-header">
@@ -17,20 +17,19 @@
 
   <main class="page" id="library">
     <section class="welcome" aria-label="Spuštění hry">
-      <button class="button button-paste" id="paste-game" type="button"><span class="icon-paste" aria-hidden="true"></span> Spustit hru</button>
-      <p>Zkopíruj hru.</p>
-      <div class="paste-fallback" id="paste-fallback" hidden>
+      <label class="paste-target">
+        <span class="icon-paste" aria-hidden="true"></span>
+        Sem vlož hru
+        <textarea id="paste-target" inputmode="none" spellcheck="false" aria-describedby="paste-hints"></textarea>
+      </label>
+      <div id="paste-hints">
         <p class="paste-hint-touch">Podrž prst v políčku a vyber <strong>Vložit</strong>.</p>
         <p class="paste-hint-keys">Stiskni <kbd>Ctrl</kbd> + <kbd>V</kbd> nebo <kbd>⌘</kbd> + <kbd>V</kbd>.</p>
-        <label class="paste-target">
-          Sem vlož hru
-          <textarea id="paste-target" aria-label="Sem vlož hru" inputmode="none" spellcheck="false"></textarea>
-        </label>
       </div>
     </section>
 
     <section class="shelf" aria-labelledby="shelf-title">
-      <h1 id="shelf-title">Tvoje hry</h1>
+      <h1 id="shelf-title" tabindex="-1">Tvoje hry</h1>
       <button class="button button-outline" id="undo-delete" type="button" hidden>Vrátit smazání</button>
       <ul class="game-list" id="game-list"></ul>
     </section>
@@ -54,10 +53,9 @@
     </div>
   </dialog>
 
-  <main class="player" id="player" aria-label="Hra" hidden>
+  <main class="player" id="player" aria-label="Hra" tabindex="-1" hidden>
     <header class="player-controls">
       <div class="player-bar">
-        <button class="button button-outline" id="back-to-shelf" type="button" aria-label="Zpátky ke hrám"><span aria-hidden="true">←</span> Zpátky</button>
         <div class="player-title">
           <h1 id="playing-title">
             <span id="built-in-game-title" hidden></span>
@@ -68,7 +66,10 @@
           </form>
         </div>
         <div class="player-actions">
-          <button class="button button-outline" id="copy-source" type="button">Kopírovat zdrojový kód</button>
+          <button class="button button-outline" id="copy-source" type="button" aria-label="Kopírovat zdrojový kód" title="Kopírovat zdrojový kód">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            <code aria-hidden="true">&lt;html&gt;</code>
+          </button>
           <button class="button button-outline fullscreen-button" id="fullscreen-game" type="button" aria-label="Celá obrazovka" title="Celá obrazovka">⛶</button>
         </div>
       </div>
