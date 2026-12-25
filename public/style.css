@@ -64,8 +64,6 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 }
 .button-outline { background: #fff9f2; border-color: var(--line); color: var(--ink); }
 .button-outline:hover:not(:disabled) { background: #fbe2ec; }
-.button-solid { background: #8d365e; color: white; }
-.button-solid:hover:not(:disabled) { background: #713052; }
 
 .icon-paste { position: relative; width: 16px; height: 17px; flex: none; border: 2px solid currentColor; border-radius: 3px; }
 .icon-paste::before { content: ""; position: absolute; width: 5px; height: 3px; top: -4px; left: 2px; border: 1.5px solid currentColor; border-radius: 2px; background: #ffda7d; }
@@ -119,12 +117,6 @@ button, a, textarea { -webkit-tap-highlight-color: transparent; }
 .card-title { min-width: 0; overflow-wrap: anywhere; font-family: var(--display); font-size: 1.12rem; font-weight: 550; }
 #undo-delete { margin-bottom: 14px; }
 
-dialog { border: 2px solid var(--berry); border-radius: 22px; color: var(--ink); background: var(--cream); }
-dialog::backdrop { background: #421d3b99; }
-.sheet { width: min(100% - 24px, 470px); max-height: calc(100% - 24px); padding: 23px; }
-.sheet h2 { margin: 0 0 12px; font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; }
-.sheet p { line-height: 1.5; margin: 0 0 13px; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
 kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius: 4px; font-weight: 700; }
 .paste-hint-touch { display: none; }
 @media (pointer: coarse) {
@@ -136,6 +128,8 @@ kbd { font-family: inherit; background: #fff1d2; padding: 2px 4px; border-radius
 .paste-target:focus-within { outline: 2px solid #9a4270; outline-offset: 3px; }
 .paste-target textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; }
 
+:root:has(#player:not([hidden])) { overflow: hidden; overscroll-behavior: none; }
+body:has(#player:not([hidden])) { position: fixed; inset: 0; overflow: hidden; }
 .player { display: flex; flex-direction: column; width: min(94%, 1260px); height: 100vh; height: 100dvh; margin-inline: auto; overflow: hidden; background: #fff; }
 .player.expanded { width: 100%; }
 .player.expanded .player-controls { display: none; }

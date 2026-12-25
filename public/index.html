@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffaf5">
   <title>Kapsa her</title>
-  <link rel="stylesheet" href="./style.css?v=6">
-  <script type="module" src="./app.mjs?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script type="module" src="./app.mjs?v=6"></script>
 </head>
 <body>
   <header id="site-header">
@@ -43,15 +43,6 @@
       </button>
     </li>
   </template>
-
-  <dialog class="sheet" id="shared-game" aria-labelledby="shared-title">
-    <h2 id="shared-title"></h2>
-    <p>Někdo ti poslal hru. Chceš si ji zahrát?</p>
-    <div class="dialog-actions">
-      <form method="dialog"><button class="button button-outline" autofocus>Zavřít</button></form>
-      <button class="button button-solid" id="play-shared" type="button">Hrát</button>
-    </div>
-  </dialog>
 
   <main class="player" id="player" aria-label="Hra" tabindex="-1" hidden>
     <header class="player-controls">

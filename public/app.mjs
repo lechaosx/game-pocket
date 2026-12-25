@@ -1,10 +1,8 @@
-import { readGame } from "./game-data.mjs";
-import { makeGameLink, readGameLink } from "./game-link.mjs?v=2";
+import { readGame } from "./game-data.mjs?v=2";
 import { insertGame, listGames, removeGame, renameGame, saveGame, seedGame } from "./storage.mjs?v=2";
 
 const byId = (id) => document.getElementById(id);
 const gameList = byId("game-list");
-const sharedDialog = byId("shared-game");
 const player = byId("player");
 const library = byId("library");
 const siteHeader = byId("site-header");
@@ -19,11 +17,10 @@ const defaultGameId = "default-star-pop";
 const openDraftKey = "kapsa-her-open-draft";
 
 let games = [];
-let sharedGame;
-let sharedLinkRequest = 0;
 let playingGame;
 let rememberedDraft;
 let shelfFocus;
+let shelfScrollY = 0;
 let deletedGame;
 let toastTimeout;
 const symbols = ["✦", "✿", "♥", "☾"];
@@ -85,29 +82,14 @@ function showGameName() {
   saveGameForm.hidden = true;
 }
 
-async function updatePlayerAddress(game, reportSizeLimit = true) {
-  const page = new URL(location.href);
-  const view = history.state?.gamePocket;
-  page.hash = "";
+function rememberOpenGame(game) {
   rememberDraft(game.id ? null : game);
-  history.replaceState({ ...history.state, openGameId: game.id ?? null, shareHash: "" }, "", page);
-  if (!game.id) return;
+  history.replaceState({ gamePocket: history.state.gamePocket, openGameId: game.id ?? null }, "");
+}
 
-  let link;
-  try {
-    link = await makeGameLink(game, page);
-  } catch {
-    return;
-  }
-  if (playingGame !== game || location.href !== page.href || history.state?.gamePocket !== view) return;
-  if (!link) {
-    if (reportSizeLimit) announce("Tahle hra je na odkaz moc velká.");
-    return;
-  }
-  try {
-    history.replaceState({ ...history.state, shareHash: new URL(link).hash }, "", link);
-  } catch {
-    if (reportSizeLimit) announce("Prohlížeč tenhle odkaz nedokáže použít.");
+function clearLegacyGameHash() {
+  if (location.hash.startsWith("#hra=")) {
+    history.replaceState(history.state, "", location.pathname + location.search);
   }
 }
 
@@ -136,7 +118,10 @@ function gameFromHistory(state) {
 
 function play(game, expanded = false) {
   saveGameName();
-  if (player.hidden) shelfFocus = document.activeElement;
+  if (player.hidden) {
+    shelfFocus = document.activeElement;
+    shelfScrollY = window.scrollY;
+  }
   const view = expanded ? "fullscreen" : "player";
   if (history.state?.gamePocket !== view) {
     if (history.state?.gamePocket) history.replaceState({ gamePocket: view }, "");
@@ -149,8 +134,8 @@ function play(game, expanded = false) {
   siteHeader.hidden = true;
   player.hidden = false;
   loadPlayer();
-  updatePlayerAddress(game);
-  (expanded ? screen : player).focus();
+  rememberOpenGame(game);
+  (expanded ? screen : player).focus({ preventScroll: true });
 }
 
 const pasteError = "Tady žádná hra není. Zkopíruj celou hru a zkus to znovu.";
@@ -163,28 +148,8 @@ function previewGame(game) {
   play({ html: game.html });
 }
 
-async function askAboutSharedGame() {
-  if (!location.hash.startsWith("#hra=")) return;
-  if (!player.hidden && history.state?.shareHash === location.hash) return;
-  const link = location.href;
-  const request = ++sharedLinkRequest;
-  history.replaceState(null, "", location.pathname + location.search);
-  if (sharedDialog.open) sharedDialog.close();
-  sharedGame = null;
-
-  const game = await readGameLink(link);
-  if (request !== sharedLinkRequest || location.hash.startsWith("#hra=")) return;
-  if (!game) {
-    announce("Tenhle odkaz na hru se nepodařilo otevřít.");
-    return;
-  }
-  sharedGame = game;
-  byId("shared-title").textContent = game.title;
-  sharedDialog.showModal();
-}
-
 document.addEventListener("paste", (event) => {
-  if (!player.hidden || document.querySelector("dialog[open]")) return;
+  if (!player.hidden) return;
   event.preventDefault();
   previewGame(readGame(event.clipboardData?.getData("text/plain") ?? ""));
 });
@@ -217,11 +182,6 @@ undoDeleteButton.addEventListener("click", async () => {
   } finally {
     undoDeleteButton.disabled = false;
   }
-});
-
-byId("play-shared").addEventListener("click", () => {
-  sharedDialog.close();
-  play(sharedGame);
 });
 
 nameGameButton.addEventListener("click", () => {
@@ -278,7 +238,7 @@ async function saveGameName() {
       playingGame = saved;
       screen.firstElementChild.title = saved.title || "Hra";
       showGameName();
-      updatePlayerAddress(saved);
+      rememberOpenGame(saved);
     } else if (rememberedDraft === game && saved.id) {
       rememberDraft({ id: saved.id });
     }
@@ -319,11 +279,13 @@ function showShelf() {
   screen.replaceChildren();
   library.hidden = false;
   siteHeader.hidden = false;
-  if (library.contains(shelfFocus) && shelfFocus !== byId("paste-target")) shelfFocus.focus();
-  else byId("shelf-title").focus();
+  if (library.contains(shelfFocus) && shelfFocus !== byId("paste-target")) shelfFocus.focus({ preventScroll: true });
+  else byId("shelf-title").focus({ preventScroll: true });
+  window.scrollTo(0, shelfScrollY);
 }
 
 window.addEventListener("popstate", () => {
+  clearLegacyGameHash();
   const state = history.state;
   const view = state?.gamePocket;
   if (!view) {
@@ -333,25 +295,24 @@ window.addEventListener("popstate", () => {
   if (player.hidden) {
     const game = gameFromHistory(state);
     if (game) play(game, view === "fullscreen");
-    else history.replaceState(null, "", location.pathname + location.search);
+    else history.replaceState(null, "");
     return;
   }
   const wasExpanded = player.classList.contains("expanded");
   player.classList.toggle("expanded", view === "fullscreen");
   if (wasExpanded && view === "player") {
     fullscreenButton.focus();
-    updatePlayerAddress(playingGame, false);
+    rememberOpenGame(playingGame);
   }
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && history.state?.gamePocket === "fullscreen") history.back();
 });
 
-window.addEventListener("hashchange", askAboutSharedGame);
+clearLegacyGameHash();
 const reloadState = performance.getEntriesByType("navigation")[0]?.type === "reload" && history.state?.gamePocket
   ? history.state
   : null;
-if (!reloadState) askAboutSharedGame();
 
 try {
   games = await listGames();
@@ -378,5 +339,5 @@ showGames();
 if (reloadState) {
   const game = gameFromHistory(reloadState);
   if (game) play(game, reloadState.gamePocket === "fullscreen");
-  else askAboutSharedGame();
+  else history.replaceState(null, "");
 }

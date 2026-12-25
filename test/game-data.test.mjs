@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextGameTitle, packGame, readGame, unpackGame } from "../public/game-data.mjs";
+import { nextGameTitle, readGame } from "../public/game-data.mjs";
 
 const html = '<!doctype html><title>Moon Jump</title><button onclick="this.textContent=\'Go!\'">Jump</button>';
 
@@ -13,15 +13,8 @@ test("uses a friendly default for an untitled game", () => {
   assert.equal(readGame("<canvas></canvas>").title, "Moje nová hra");
 });
 
-test("rejects plain text and invalid link payloads", () => {
+test("rejects plain text that is not game HTML", () => {
   assert.equal(readGame("What game shall we make?"), null);
-  assert.equal(unpackGame('{"version":1,"title":"Moon Jump","html":"hello"}'), null);
-  assert.equal(unpackGame('{"version":2,"title":"Moon Jump","html":"<canvas></canvas>"}'), null);
-});
-
-test("sharing preserves the game and the name given to it on the shelf", () => {
-  const game = { title: "My Moon Jump 🌙", html };
-  assert.deepEqual(unpackGame(packGame(game)), game);
 });
 
 test("keeps duplicate game versions distinguishable", () => {

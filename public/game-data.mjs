@@ -20,24 +20,6 @@ export function readGame(text) {
   return { title: cleanTitle(title) || "Moje nová hra", html };
 }
 
-export function packGame({ title, html }) {
-  return JSON.stringify({ version: 1, title, html });
-}
-
-export function unpackGame(text) {
-  try {
-    const file = JSON.parse(text);
-    if (file?.version !== 1 || typeof file.html !== "string" || typeof file.title !== "string") {
-      return null;
-    }
-    const html = file.html.trim();
-    const title = cleanTitle(file.title);
-    return isHtml(html) && title ? { title, html } : null;
-  } catch {
-    return null;
-  }
-}
-
 export function nextGameTitle(title, existingTitles) {
   const taken = new Set(existingTitles);
   let name = title;

@@ -14,7 +14,7 @@ Tap any game in **Tvoje hry** to play. Use the browser's Back button to return t
 
 Clear one of your saved game names and tap outside the field to remove the game from the shelf. **Vrátit smazání** on the shelf restores the most recently removed game. The built-in game has a fixed title.
 
-Copy the address while playing a saved game to share it. The unpacked game data can be up to 256 KiB. Browsers and messaging apps may have their own limits on link length. The `<html>` button in the player copies the source code.
+Share a game by tapping `<html>` in the player and sending the copied HTML. The recipient can paste it into **Sem vlož hru** on their shelf.
 
 The shelf lives in IndexedDB for this site and browser profile. Clearing the site's data clears the shelf. Games run in sandboxed frames with inline scripts, styles, and embedded assets. Host everything a game needs inside its HTML file, since the player blocks external subresources.
 
@@ -28,7 +28,7 @@ python3 -m http.server 8000 --directory public
 
 Open [localhost:8000](http://localhost:8000) to try the app. The local server gives the browser a secure context for the Clipboard API.
 
-Run the data and link tests with `node --test test/*.test.mjs`.
+Run the game data tests with `node --test test/*.test.mjs`.
 
 ## Deploy
 
